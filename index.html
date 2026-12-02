@@ -716,11 +716,29 @@
     <div class="workspace">
       <!-- Left Column: Lessons OR Dojo Missions -->
       <main>
-        <!-- LEARN MODE -->
+        <!-- LEARN MODE (THEORY: SELECTOR + PROPERTIES) -->
         <section id="learn-section">
-          <div id="arc-nav" class="arc-nav"></div>
-          <div id="arc-intro" class="manga-panel arc-intro"></div>
-          <div id="lesson-list" class="lesson-list"></div>
+          <div class="manga-panel arena-bar">
+            <div class="arena-tabs">
+              <button id="btn-learn-selector" type="button" class="manga-btn active-tab">⚔️ Lý Thuyết CSS Selector (5 Hồi)</button>
+              <button id="btn-learn-props" type="button" class="manga-btn">🎨 Lý Thuyết CSS Properties (5 Chủ Đề)</button>
+            </div>
+            <span class="arena-total" style="background:var(--blue-soft);">📖 Tàng Kinh Các</span>
+          </div>
+
+          <!-- Selector Theory -->
+          <div id="learn-selector-pane">
+            <div id="arc-nav" class="arc-nav"></div>
+            <div id="arc-intro" class="manga-panel arc-intro"></div>
+            <div id="lesson-list" class="lesson-list"></div>
+          </div>
+
+          <!-- Properties Theory -->
+          <div id="learn-props-pane" class="hidden">
+            <div id="prop-arc-nav" class="arc-nav"></div>
+            <div id="prop-arc-intro" class="manga-panel arc-intro"></div>
+            <div id="prop-lesson-list" class="lesson-list"></div>
+          </div>
         </section>
 
         <!-- UNIFIED DOJO MODE (SELECTOR + PROPERTIES) -->
@@ -812,7 +830,7 @@
             </div>
           </div>
 
-          <div class="prop-toolbar">
+          <div id="prop-toolbar" class="prop-toolbar">
             <button id="btn-toggle-ghost" type="button" class="manga-btn">👁️ Khung mục tiêu mẫu: BẬT</button>
             <span id="prop-progress-pill" style="font-size:12px; font-weight:800; color:var(--green);">Hoàn thành: 0/12</span>
           </div>
@@ -825,8 +843,9 @@
           <!-- Isolated Shadow DOM Preview -->
           <div id="prop-preview-host"></div>
 
-          <!-- Semantic Checklist -->
+          <!-- Semantic Checklist (Dojo) / Live Explanation (Learn) -->
           <div id="prop-checklist" class="prop-checklist"></div>
+          <div id="prop-learn-explain" class="explain-box hidden"></div>
         </div>
       </aside>
     </div>
@@ -843,13 +862,16 @@
 
   <script>
     const { ARCS, STAGES } = window.SELECTOR_DATA;
-    const { CATEGORIES: PROP_CATEGORIES, CHALLENGES: PROP_CHALLENGES } = window.PROPERTIES_DATA;
+    const { PROP_ARCS, CATEGORIES: PROP_CATEGORIES, CHALLENGES: PROP_CHALLENGES } = window.PROPERTIES_DATA;
 
     let savedMode = window.AppStorage.getLastMode();
     let mode = savedMode === "dojo" || savedMode === "props" ? "dojo" : "learn";
+    let learnTopic = "selector"; // 'selector' | 'props'
     let dojoArena = savedMode === "props" ? "props" : "selector";
     let activeArcIdx = 0;
     let activeLessonIdx = 0;
+    let activePropArcIdx = 0;
+    let activePropLessonIdx = 0;
     let activeStageIdx = 0;
     let clearedStages = new Set(window.AppStorage.getSelectorCleared());
     let flatNodes = [];
@@ -1215,6 +1237,61 @@
       evaluate();
     }
 
+    /* --- Properties Theory Controller (Tàng Kinh Các) --- */
+    function renderPropArcs() {
+      const nav = document.getElementById("prop-arc-nav");
+      nav.innerHTML = "";
+      PROP_ARCS.forEach((arc, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "arc-chip" + (i === activePropArcIdx ? " active" : "");
+        btn.textContent = arc.tab;
+        btn.onclick = () => {
+          activePropArcIdx = i;
+          activePropLessonIdx = 0;
+          renderPropArcs();
+          selectPropLesson(0);
+        };
+        nav.appendChild(btn);
+      });
+
+      const arc = PROP_ARCS[activePropArcIdx];
+      document.getElementById("prop-arc-intro").innerHTML = `<h2>${escapeHtml(arc.title)}</h2><p>${escapeHtml(arc.desc)}</p>`;
+
+      const list = document.getElementById("prop-lesson-list");
+      list.innerHTML = "";
+      arc.lessons.forEach((ls, idx) => {
+        const card = document.createElement("div");
+        card.className = "manga-panel lesson-card" + (idx === activePropLessonIdx ? " selected" : "");
+        card.innerHTML = `
+          <div class="lesson-top">
+            <div class="lesson-title-group">
+              <span class="syntax-pill">${escapeHtml(ls.syntax)}</span>
+              <span class="lesson-name">${escapeHtml(ls.name)}</span>
+            </div>
+            <button type="button" class="manga-btn gold">▶ Chạy thử</button>
+          </div>
+          <div class="steps-box">
+            <div class="step-row"><span class="step-tag when">Khi nào dùng</span><span>${escapeHtml(ls.when)}</span></div>
+            <div class="step-row"><span class="step-tag how">Cách viết</span><span>${escapeHtml(ls.how)}</span></div>
+            <div class="step-row"><span class="step-tag warn">Lưu ý</span><span>${escapeHtml(ls.warn)}</span></div>
+          </div>
+        `;
+        card.querySelector("button").onclick = () => selectPropLesson(idx);
+        list.appendChild(card);
+      });
+    }
+
+    function selectPropLesson(idx) {
+      activePropLessonIdx = idx;
+      renderPropArcs();
+      const ls = PROP_ARCS[activePropArcIdx].lessons[idx];
+      document.getElementById("prop-target-label").textContent = `🎨 ${ls.targetSelector} {`;
+      propCssInput.value = ls.demoCss;
+      document.getElementById("prop-learn-explain").innerHTML = `<strong>📖 Giải thích trực quan:</strong> ${escapeHtml(ls.explain)}`;
+      evaluateProperties();
+    }
+
     /* --- Properties Dojo Controller --- */
     function getFilteredPropChallenges() {
       if (activePropCat === "all") return PROP_CHALLENGES;
@@ -1314,6 +1391,20 @@
     }
 
     function evaluateProperties() {
+      if (mode === "learn" && learnTopic === "props") {
+        const ls = PROP_ARCS[activePropArcIdx].lessons[activePropLessonIdx];
+        const parsed = window.PropertyValidator.parseDeclarations(propCssInput.value);
+        window.PropertyValidator.renderPreview(propPreviewHost, ls, parsed, false);
+        const banner = document.getElementById("prop-status-banner");
+        const statusText = document.getElementById("prop-status-text");
+        banner.style.background = parsed.blocked.length > 0 ? "#fee2e2" : "var(--blue-soft)";
+        statusText.textContent = parsed.blocked.length > 0
+          ? "⚠️ Cú pháp chưa hợp lệ trong sandbox!"
+          : "🎨 Đang hiển thị trực tiếp (bạn có thể sửa code ở trên để thử nghiệm!)";
+        document.getElementById("prop-check-count").textContent = `${parsed.declarations.length} thuộc tính`;
+        return;
+      }
+
       const ch = PROP_CHALLENGES.find((c) => c.id === activePropId) || PROP_CHALLENGES[0];
       const rawCss = propCssInput.value;
       window.AppStorage.savePropertyDraft(ch.id, rawCss);
@@ -1360,6 +1451,34 @@
     }
 
     /* --- Mode & Arena Switching --- */
+    function switchLearnTopic(topic) {
+      learnTopic = topic === "props" ? "props" : "selector";
+      document.getElementById("btn-learn-selector").classList.toggle("active-tab", learnTopic === "selector");
+      document.getElementById("btn-learn-props").classList.toggle("active-tab", learnTopic === "props");
+
+      document.getElementById("learn-selector-pane").classList.toggle("hidden", learnTopic !== "selector");
+      document.getElementById("learn-props-pane").classList.toggle("hidden", learnTopic !== "props");
+
+      document.getElementById("selector-viz-pane").classList.toggle("hidden", learnTopic === "props");
+      document.getElementById("property-viz-pane").classList.toggle("hidden", learnTopic !== "props");
+
+      if (learnTopic === "props") {
+        document.getElementById("prop-toolbar").classList.add("hidden");
+        document.getElementById("prop-checklist").classList.add("hidden");
+        document.getElementById("prop-learn-explain").classList.remove("hidden");
+        document.getElementById("viz-panel-title").textContent = "🎨 PREVIEW LÝ THUYẾT (SHADOW DOM)";
+        document.getElementById("viz-context-badge").textContent = "LÝ THUYẾT PROPERTIES";
+        document.getElementById("quick-guide-pill").innerHTML = '💡 Mẹo: Bấm <strong>"▶ Chạy thử"</strong> ở bất kỳ thuộc tính nào để xem hiệu ứng và chỉnh sửa trực tiếp bên phải!';
+        renderPropArcs();
+        selectPropLesson(activePropLessonIdx);
+      } else {
+        document.getElementById("viz-panel-title").textContent = "🌳 CÂY DOM TRỰC QUAN & SCOUTER";
+        document.getElementById("viz-context-badge").textContent = "TÀNG KINH CÁC";
+        document.getElementById("quick-guide-pill").innerHTML = '💡 Mẹo: Bấm <strong>"▶ Bắn thử"</strong> ở bất kỳ chiêu nào để thấy cây DOM bên phải phát sáng ngay lập tức!';
+        selectLesson(activeLessonIdx);
+      }
+    }
+
     function switchDojoArena(arena) {
       dojoArena = arena === "props" ? "props" : "selector";
       window.AppStorage.saveLastMode(dojoArena === "props" ? "props" : "dojo");
@@ -1376,6 +1495,9 @@
       updateArenaCounters();
 
       if (dojoArena === "props") {
+        document.getElementById("prop-toolbar").classList.remove("hidden");
+        document.getElementById("prop-checklist").classList.remove("hidden");
+        document.getElementById("prop-learn-explain").classList.add("hidden");
         document.getElementById("viz-panel-title").textContent = "🎨 KHUNG PREVIEW CÔ LẬP (SHADOW DOM)";
         document.getElementById("viz-context-badge").textContent = "ĐẤU TRƯỜNG PROPERTIES";
         document.getElementById("quick-guide-pill").innerHTML = '💡 Mẹo: Code bạn gõ chỉ chạy trong <strong>Shadow DOM</strong>, không bao giờ làm vỡ giao diện chính!';
@@ -1404,12 +1526,7 @@
       document.getElementById("dojo-section").classList.toggle("hidden", mode !== "dojo");
 
       if (mode === "learn") {
-        document.getElementById("selector-viz-pane").classList.remove("hidden");
-        document.getElementById("property-viz-pane").classList.add("hidden");
-        document.getElementById("viz-panel-title").textContent = "🌳 CÂY DOM TRỰC QUAN & SCOUTER";
-        document.getElementById("viz-context-badge").textContent = "TÀNG KINH CÁC";
-        document.getElementById("quick-guide-pill").innerHTML = '💡 Mẹo: Bấm <strong>"▶ Bắn thử"</strong> ở bất kỳ chiêu nào để thấy cây DOM bên phải phát sáng ngay lập tức!';
-        selectLesson(activeLessonIdx);
+        switchLearnTopic(learnTopic);
       } else {
         switchDojoArena(dojoArena);
       }
@@ -1417,6 +1534,8 @@
 
     document.getElementById("btn-mode-learn").onclick = () => switchMode("learn");
     document.getElementById("btn-mode-dojo").onclick = () => switchMode("dojo");
+    document.getElementById("btn-learn-selector").onclick = () => switchLearnTopic("selector");
+    document.getElementById("btn-learn-props").onclick = () => switchLearnTopic("props");
     document.getElementById("btn-arena-selector").onclick = () => switchDojoArena("selector");
     document.getElementById("btn-arena-props").onclick = () => switchDojoArena("props");
     document.getElementById("btn-toggle-ghost").onclick = () => {

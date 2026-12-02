@@ -3,6 +3,169 @@
  * Để thêm bài tập mới: chỉ cần thêm 1 object theo cấu trúc chuẩn vào mảng CHALLENGES.
  */
 window.PROPERTIES_DATA = {
+  PROP_ARCS: [
+    {
+      id: "parc1",
+      tab: "1. Box Model",
+      title: "Hồi 1: Box Model — Cấu Trúc Khối Hộp",
+      desc: "Mọi phần tử HTML đều là một chiếc hộp chữ nhật gồm 4 lớp từ trong ra ngoài: Content → Padding → Border → Margin.",
+      lessons: [
+        {
+          syntax: "box-sizing: border-box",
+          name: "Giáp Chuẩn Kích Thước (box-sizing)",
+          when: "Luôn bật ở đầu mọi dự án (* { box-sizing: border-box; }) để chiều rộng width không bị phình to khi thêm padding hoặc border.",
+          how: "content-box (mặc định): width chỉ tính phần chữ bên trong. border-box: width bao gồm cả content + padding + border.",
+          warn: "Nếu quên border-box, đặt 2 cột width: 50% kèm padding sẽ bị rớt hàng ngay lập tức!",
+          explain: "Thử xóa dòng box-sizing: border-box ở ô bên trên để thấy chiếc hộp phình từ 200px thành 250px!",
+          targetSelector: ".box",
+          html: `<div class="box">CHIẾC HỘP 200px</div>`,
+          baseCss: `.box { background: #fef08a; text-align: center; font-weight: 800; font-size: 13px; }`,
+          demoCss: `box-sizing: border-box;\nwidth: 200px;\npadding: 20px;\nborder: 5px solid #111827;`
+        },
+        {
+          syntax: "padding / margin / border",
+          name: "Khoảng Thở Trong & Lề Ngoài",
+          when: "Dùng padding để tạo khoảng trống bên trong nút/thẻ; dùng margin để đẩy khoảng cách giữa các khối với nhau.",
+          how: "Có thể viết gộp 4 cạnh: padding: 12px 20px; (trên-dưới 12px, trái-phải 20px).",
+          warn: "2 khối xếp dọc cạnh nhau có margin-bottom và margin-top sẽ bị gộp lề (margin collapse), chỉ lấy số lớn hơn.",
+          explain: "padding màu xanh đẩy chữ vào trong; border là viền đen 3px; margin đẩy khối tách khỏi mép khung xám.",
+          targetSelector: ".card",
+          html: `<div style="background:#e2e8f0; overflow:hidden;"><div class="card">THẺ CHIÊU THỨC</div></div>`,
+          baseCss: `.card { background: #ffffff; font-weight: 800; font-size: 14px; }`,
+          demoCss: `padding: 16px 24px;\nmargin: 14px;\nborder: 3px solid #111827;`
+        }
+      ]
+    },
+    {
+      id: "parc2",
+      tab: "2. Typography",
+      title: "Hồi 2: Typography — Nghệ Thuật Chữ Nghĩa",
+      desc: "Kiểm soát màu sắc, kích thước, độ đậm, căn lề và độ thoáng dòng để giao diện sắc nét, dễ đọc.",
+      lessons: [
+        {
+          syntax: "color / font-size / font-weight",
+          name: "Sắc Thái & Uy Lực Chữ",
+          when: "Phân cấp tiêu đề (h1, h2) với văn bản thường bằng kích thước và độ đậm (400 thường, 700 bold, 900 cực đậm).",
+          how: "color nhận mã Hex (#dc2626), rgb(), hoặc tên màu; text-align căn trái/giữa/phải (left/center/right).",
+          warn: "Luôn đảm bảo độ tương phản cao giữa màu chữ (color) và màu nền để người đọc không bị mỏi mắt.",
+          explain: "Tiêu đề dùng cỡ 24px, độ đậm 800, căn giữa và màu đỏ thẫm tạo điểm nhấn Manga rõ rệt.",
+          targetSelector: ".title",
+          html: `<div style="background:#fffbeb; border:2px solid #111827; padding:16px;"><h2 class="title" style="margin:0;">HỎA LONG TRẢM</h2></div>`,
+          baseCss: ``,
+          demoCss: `color: #dc2626;\nfont-size: 24px;\nfont-weight: 800;\ntext-align: center;`
+        },
+        {
+          syntax: "line-height: 1.6",
+          name: "Độ Thoáng Giãn Dòng",
+          when: "Áp dụng cho mọi đoạn văn bản dài (bài viết, mô tả, card) để các dòng không bị dính sát vào nhau.",
+          how: "Dùng số không đơn vị (1.5 đến 1.7) để tự nhân theo font-size hiện tại.",
+          warn: "Tránh đặt line-height cố định theo px nếu font-size có thể thay đổi trên mobile.",
+          explain: "Thử đổi line-height xuống 1.0 rồi tăng lại 1.65 để cảm nhận ngay sự khác biệt về độ dễ đọc!",
+          targetSelector: ".para",
+          html: `<p class="para" style="margin:0; background:#fff; padding:12px; border:2px solid #111827;">Kẻ nắm giữ thuộc tính CSS mới chỉ học được cách tụ lực. Kẻ tinh thông khoảng thở và tỷ lệ chữ mới là Tông Sư giao diện thực thụ.</p>`,
+          baseCss: ``,
+          demoCss: `font-size: 15px;\nline-height: 1.65;\ncolor: #1f2937;`
+        }
+      ]
+    },
+    {
+      id: "parc3",
+      tab: "3. Visuals",
+      title: "Hồi 3: Background & Hiệu Ứng Thị Giác",
+      desc: "Tạo chiều sâu và phong cách với màu chuyển sắc (gradient), bo góc (border-radius), đổ bóng (box-shadow) và độ mờ (opacity).",
+      lessons: [
+        {
+          syntax: "linear-gradient / border-radius",
+          name: "Dải Màu Chuyển & Bo Góc",
+          when: "Dùng cho nút bấm CTA, huy hiệu cấp bậc, hoặc banner nổi bật.",
+          how: "linear-gradient(góc, màu-1, màu-2). Đặt border-radius: 999px để tạo hình viên thuốc.",
+          warn: "Dùng background-image (hoặc background) cho gradient; background-color thuần không nhận gradient.",
+          explain: "Dải màu 90deg chạy từ đỏ sang vàng kết hợp bo góc 999px tạo ngay huy hiệu chiến đấu.",
+          targetSelector: ".badge",
+          html: `<div style="padding:20px; text-align:center;"><span class="badge" style="display:inline-block; padding:10px 22px; font-weight:900;">🔥 CẤP S+</span></div>`,
+          baseCss: ``,
+          demoCss: `background-image: linear-gradient(90deg, #ef4444, #f59e0b);\ncolor: #ffffff;\nborder-radius: 999px;`
+        },
+        {
+          syntax: "box-shadow / opacity",
+          name: "Đổ Bóng & Độ Trong Suốt",
+          when: "box-shadow tạo bóng nổi (hoặc bóng cứng phong cách Manga khi blur = 0); opacity chỉnh độ mờ từ 0 đến 1.",
+          how: "box-shadow: X Y blur màu; (VD: 6px 6px 0 #111827 cho bóng cứng, 0 8px 20px rgba(0,0,0,0.15) cho bóng mềm).",
+          warn: "opacity ảnh hưởng lên cả chữ và con bên trong; nếu chỉ muốn nền trong suốt, hãy dùng rgba().",
+          explain: "Bóng cứng 6px 6px 0 #111827 tạo cảm giác khối thẻ nổi bật ngay trên trang truyện.",
+          targetSelector: ".card",
+          html: `<div class="card" style="background:#fef3c7; border:3px solid #111827; padding:20px; font-weight:800; text-align:center;">🃏 LÁ BÀI MANGA</div>`,
+          baseCss: ``,
+          demoCss: `border-radius: 12px;\nbox-shadow: 6px 6px 0 #111827;\nopacity: 0.95;`
+        }
+      ]
+    },
+    {
+      id: "parc4",
+      tab: "4. Flex & Grid",
+      title: "Hồi 4: Bố Cục Flexbox & CSS Grid",
+      desc: "Hai vũ khí tối thượng để dàn trang: Flexbox mạnh về 1 chiều (hàng/cột), CSS Grid mạnh về 2 chiều (lưới nhiều cột).",
+      lessons: [
+        {
+          syntax: "display: flex / justify / align",
+          name: "Flexbox Căn Giữa & Dàn Hàng",
+          when: "Căn giữa phần tử, làm thanh điều hướng (navbar), hoặc xếp các nút/thẻ thẳng hàng kèm khoảng cách gap.",
+          how: "justify-content căn theo trục chính (mặc định ngang); align-items căn theo trục phụ (mặc định dọc).",
+          warn: "Nếu đổi flex-direction: column, 2 trục sẽ đảo vai trò cho nhau!",
+          explain: "Thử đổi justify-content thành space-between hoặc flex-end để thấy 2 chiến binh di chuyển ngay lập tức!",
+          targetSelector: ".ring",
+          html: `<div class="ring"><div class="f">🥷 A</div><div class="f b">⚔️ B</div></div>`,
+          baseCss: `.ring { height: 140px; background: #e0f2fe; border: 2px solid #0284c7; border-radius: 8px; } .f { width: 52px; height: 52px; background: #111827; color: #fff; font-weight: 800; border-radius: 8px; display: flex; align-items: center; justify-content: center; } .f.b { background: #ef4444; }`,
+          demoCss: `display: flex;\njustify-content: center;\nalign-items: center;\ngap: 16px;`
+        },
+        {
+          syntax: "display: grid / repeat(3, 1fr)",
+          name: "CSS Grid Chia Lưới Đều",
+          when: "Dàn danh sách sản phẩm, thư viện ảnh, dashboard nhiều cột đều nhau.",
+          how: "grid-template-columns: repeat(3, 1fr); chia 3 cột bằng nhau (1fr = 1 phần không gian còn lại).",
+          warn: "Dùng gap thay cho margin để khoảng cách giữa các ô lưới luôn đều tăm tắp.",
+          explain: "Thử sửa repeat(3, 1fr) thành repeat(2, 1fr) hoặc 1fr 2fr 1fr để xem lưới biến hình!",
+          targetSelector: ".grid",
+          html: `<div class="grid"><div class="c">1</div><div class="c">2</div><div class="c">3</div><div class="c">4</div><div class="c">5</div><div class="c">6</div></div>`,
+          baseCss: `.grid { background: #ecfdf5; border: 2px solid #059669; padding: 10px; border-radius: 8px; } .c { background: #10b981; color: #fff; font-weight: 800; padding: 12px 0; text-align: center; border-radius: 6px; }`,
+          demoCss: `display: grid;\ngrid-template-columns: repeat(3, 1fr);\ngap: 10px;`
+        }
+      ]
+    },
+    {
+      id: "parc5",
+      tab: "5. Position & Overflow",
+      title: "Hồi 5: Định Vị Tọa Độ, Tầng Lớp & Tràn Khung",
+      desc: "Ghim huy hiệu vào góc thẻ, xếp thứ tự đè lớp (z-index) và xử lý thanh cuộn khi nội dung vượt khung.",
+      lessons: [
+        {
+          syntax: "position: absolute + relative",
+          name: "Ghim Tọa Độ Theo Thẻ Cha",
+          when: "Gắn badge 'NEW', nút đóng 'X', hoặc số thông báo ở góc trên thẻ.",
+          how: "Thẻ cha đặt position: relative; thẻ con đặt position: absolute; kèm top/right/bottom/left.",
+          warn: "Nếu thẻ cha quên position: relative, thẻ con sẽ bay ra tận mép màn hình!",
+          explain: "Thử đổi top: 8px; right: 8px thành bottom: 8px; left: 8px để thấy nhãn NEW nhảy góc!",
+          targetSelector: ".tag",
+          html: `<div style="position:relative; height:105px; background:#fff; border:2px solid #111827; border-radius:8px; padding:14px;"><strong>🗡️ Kiếm Ánh Sáng</strong><span class="tag" style="background:#ef4444; color:#fff; font-size:11px; font-weight:900; padding:3px 8px; border-radius:4px;">NEW</span></div>`,
+          baseCss: ``,
+          demoCss: `position: absolute;\ntop: 8px;\nright: 8px;`
+        },
+        {
+          syntax: "z-index / overflow: auto",
+          name: "Chiều Sâu Z-Index & Thanh Cuộn",
+          when: "z-index đưa popup/header nổi lên trên nội dung khác; overflow: auto tạo thanh cuộn gọn khi nội dung dài.",
+          how: "z-index CHỈ hoạt động khi phần tử có position khác static (VD: relative, absolute).",
+          warn: "Thử xóa dòng position: relative ở bên trên — khối vàng sẽ chìm ngay xuống dưới khói mù!",
+          explain: "z-index: 20 kết hợp position: relative giúp Tướng Chính đè lên khối Khói Mù (z-index: 10).",
+          targetSelector: ".hero",
+          html: `<div style="position:relative; height:115px;"><div class="hero" style="width:165px; padding:12px; background:#fde047; border:2px solid #111827; font-weight:900; border-radius:8px;">🦸 TƯỚNG CHÍNH</div><div style="position:absolute; top:16px; left:22px; z-index:10; width:210px; padding:18px; background:rgba(100,116,139,0.92); color:#fff; font-weight:800; border-radius:8px;">🌫️ KHÓI MÙ (z: 10)</div></div>`,
+          baseCss: ``,
+          demoCss: `position: relative;\nz-index: 20;`
+        }
+      ]
+    }
+  ],
+
   CATEGORIES: [
     { id: "all", label: "Tất Cả (12)" },
     { id: "box-model", label: "1. Box Model" },
