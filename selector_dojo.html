@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-2 space-y-2.5 select-none">
+    <!-- Top Bar: Stage Tabs + Scouter -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div id="stage-tabs" class="flex flex-wrap items-center gap-1"></div>
+      <div class="flex items-center gap-2 text-xs font-mono">
+        <span class="text-[var(--muted-foreground)]">SCOUTER:</span>
+        <span id="scouter-tuple" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold tabular-nums">(0, 0, 0)</span>
+        <span id="scouter-rank" class="px-1.5 py-0.5 rounded border border-[var(--card-border)] text-[var(--primary)] font-semibold">Phàm Nhân</span>
+      </div>
+    </div>
+
+    <!-- Mission Brief + Hint -->
+    <div class="flex items-start justify-between gap-3 text-xs pb-2 border-b border-[var(--card-border)]">
+      <div class="space-y-0.5">
+        <div class="flex items-center gap-2">
+          <span id="stage-badge" class="font-bold uppercase tracking-wider text-[var(--primary)]">HỒI 1</span>
+          <span id="stage-title" class="font-semibold text-[var(--foreground)]"></span>
+        </div>
+        <p id="stage-desc" class="text-[var(--muted-foreground)] leading-relaxed"></p>
+      </div>
+      <button id="hint-btn" type="button" class="shrink-0 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)] transition text-xs cursor-pointer">
+        💡 Bí kíp
+      </button>
+    </div>
+
+    <!-- Command Input Bar -->
+    <div class="flex items-center gap-2">
+      <div class="flex-1 flex items-center gap-2 px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] focus-within:border-[var(--primary)]">
+        <span class="text-xs font-mono font-bold text-[var(--primary)]">⚔️ CHIÊU:</span>
+        <input
+          id="selector-input"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="Nhập CSS Selector (VD: .ninja.thuong-nhan)..."
+          class="w-full bg-transparent text-xs font-mono text-[var(--code-foreground)] placeholder:text-[var(--placeholder)] focus:outline-none"
+        />
+        <span class="text-xs font-mono text-[var(--muted-foreground)] shrink-0">{ ... }</span>
+      </div>
+      <div id="battle-status" class="shrink-0 px-2.5 py-1.5 rounded border border-[var(--card-border)] bg-[var(--card)] text-xs font-bold">
+        CHỜ TUNG CHIÊU...
+      </div>
+    </div>
+
+    <!-- Hint Banner (Hidden by default) -->
+    <div id="hint-box" class="hidden px-2.5 py-1.5 rounded border border-[var(--card-border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-mono"></div>
+
+    <!-- DOM Battlefield -->
+    <div class="pt-0.5">
+      <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] mb-1">
+        <span class="font-semibold tracking-wide">🌳 CHIẾN TRƯỜNG CÂY DOM (HTML)</span>
+        <span id="hit-counter" class="font-mono tabular-nums">Trúng đích: 0/0</span>
+      </div>
+      <div id="dom-view" class="space-y-1 font-mono text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Detached pure HTML sandbox container -->
+  <div id="hidden-sandbox" class="hidden"></div>
+
+  <script>
+    const STAGES = [
+      {
+        tab: "1. Ấn Chú",
+        badge: "HỒI 1 • CLASS",
+        title: "Song Ấn Hợp Kích (.A.B)",
+        desc: "Khóa mục tiêu các chiến binh vừa thuộc tộc .ninja VỪA đạt cấp .thuong-nhan (không đánh nhầm Hạ Nhẫn hay Samurai!).",
+        hint: "Viết liền 2 class không có dấu cách: .ninja.thuong-nhan",
+        sample: "",
+        nodes: [
+          { tag: "div", id: "doi-7", cls: "team", depth: 0, target: false, children: [
+            { tag: "span", cls: "ninja ha-nhan", text: "Naruto (Hạ Nhẫn)", depth: 1, target: false },
+            { tag: "span", cls: "ninja thuong-nhan", text: "Kakashi (Thượng Nhẫn)", depth: 1, target: true },
+            { tag: "span", cls: "samurai thuong-nhan", text: "Mifune (Samurai)", depth: 1, target: false },
+            { tag: "span", cls: "ninja thuong-nhan", text: "Might Guy (Thượng Nhẫn)", depth: 1, target: true }
+          ]}
+        ]
+      },
+      {
+        tab: "2. Trực Hệ >",
+        badge: "HỒI 2 • CHILD",
+        title: "Trực Hệ Truyền Công (A > B)",
+        desc: "Truyền nội lực cho .de-tu là CON RUỘT đời F1 của #su-phu. Cấm truyền nhầm cho đệ tử đời cháu F2 trong .phan-than!",
+        hint: "Dùng dấu > để chỉ chọn con trực tiếp: #su-phu > .de-tu",
+        sample: "",
+        nodes: [
+          { tag: "div", id: "su-phu", depth: 0, target: false, children: [
+            { tag: "p", cls: "de-tu", text: "Đệ tử chân truyền #1", depth: 1, target: true },
+            { tag: "p", cls: "de-tu", text: "Đệ tử chân truyền #2", depth: 1, target: true },
+            { tag: "div", cls: "phan-than", depth: 1, target: false, children: [
+              { tag: "p", cls: "de-tu", text: "Đệ tử đời cháu (Ảnh phân thân)", depth: 2, target: false }
+            ]}
+          ]}
+        ]
+      },
+      {
+        tab: "3. Liên Kích +",
+        badge: "HỒI 3 • SIBLING",
+        title: "Cận Chiến Kế Tiếp (A + B)",
+        desc: "Chém trúng DUY NHẤT 1 tên .dich đứng ngay sát phía sau đòn mở màn .pha-giap!",
+        hint: "Dùng dấu + cho anh em kế tiếp ngay sát sau: .pha-giap + .dich",
+        sample: "",
+        nodes: [
+          { tag: "ul", cls: "chien-truong", depth: 0, target: false, children: [
+            { tag: "li", cls: "dich", text: "Quái tiên phong (Đứng trước)", depth: 1, target: false },
+            { tag: "li", cls: "pha-giap", text: "⚡ Đòn Phá Giáp!", depth: 1, target: false },
+            { tag: "li", cls: "dich", text: "Boss Giáp Sắt (Ngay sát sau)", depth: 1, target: true },
+            { tag: "li", cls: "dich", text: "Quái hậu phương (Đứng xa)", depth: 1, target: false }
+          ]}
+        ]
+      },
+      {
+        tab: "4. Trận Pháp",
+        badge: "HỒI 4 • PSEUDO",
+        title: "Kỳ Môn Độn Giáp (:nth-child)",
+        desc: "Khóa mục tiêu các .chien-binh đứng ở vị trí LẺ (1, 3) trong đội hình!",
+        hint: "Dùng :nth-child(odd) hoặc :nth-child(2n+1): .chien-binh:nth-child(odd)",
+        sample: "",
+        nodes: [
+          { tag: "div", cls: "doi-hinh", depth: 0, target: false, children: [
+            { tag: "span", cls: "chien-binh", text: "#1 Kiếm Sĩ Tiên Phong", depth: 1, target: true },
+            { tag: "span", cls: "chien-binh", text: "#2 Cung Thủ Yểm Trợ", depth: 1, target: false },
+            { tag: "span", cls: "chien-binh", text: "#3 Hỏa Pháp Sư", depth: 1, target: true },
+            { tag: "span", cls: "chien-binh", text: "#4 Trọng Giáp Vệ", depth: 1, target: false }
+          ]}
+        ]
+      },
+      {
+        tab: "5. Cấm Thuật :has",
+        badge: "HỒI 5 • :HAS()",
+        title: "Nghịch Thiên Phản Phệ (:has)",
+        desc: "Tìm các cuốn .phong-an đang giam giữ .vi-thu bên trong (chọn thẻ CHA dựa vào thẻ CON!).",
+        hint: "Dùng Parent Selector hiện đại: .phong-an:has(.vi-thu)",
+        sample: "",
+        nodes: [
+          { tag: "section", cls: "cam-dia", depth: 0, target: false, children: [
+            { tag: "div", cls: "phong-an", depth: 1, target: false, children: [
+              { tag: "span", cls: "cuon-giay", text: "Cuộn giấy trống", depth: 2, target: false }
+            ]},
+            { tag: "div", cls: "phong-an", depth: 1, target: true, children: [
+              { tag: "b", cls: "vi-thu", text: "🔥 Cửu Vĩ Hồ Ly", depth: 2, target: false }
+            ]},
+            { tag: "div", cls: "phong-an", depth: 1, target: true, children: [
+              { tag: "b", cls: "vi-thu", text: "⚡ Bát Vĩ Ngưu Quỷ", depth: 2, target: false }
+            ]}
+          ]}
+        ]
+      },
+      {
+        tab: "⚡ Tự Do",
+        badge: "SANDBOX • DOJO",
+        title: "Phòng Tập Trọng Lực Tự Do",
+        desc: "Thử nghiệm bất kỳ CSS Selector nào để đo Lực Chiến (Specificity Scouter) và xem mục tiêu trúng đòn!",
+        hint: "Thử so sánh: :where(#boss) vs :is(#boss, .hero) vs [data-rank^='S'] vs .hero:not([disabled])",
+        sample: "[data-rank^=\"S\"]",
+        nodes: [
+          { tag: "main", id: "arena", depth: 0, target: false, children: [
+            { tag: "button", cls: "hero elite", attrs: { "data-rank": "S+" }, text: "Chiến Thần S+", depth: 1, target: false },
+            { tag: "button", cls: "hero", attrs: { "data-rank": "A", "disabled": "" }, text: "Tân Binh (Disabled)", depth: 1, target: false },
+            { tag: "div", id: "boss", cls: "villain", attrs: { "data-rank": "SSS" }, text: "Ma Vương SSS", depth: 1, target: false },
+            { tag: "a", cls: "scroll", attrs: { "href": "https://dojo.vn/bi-kip.pdf" }, text: "Mật Thư .pdf", depth: 1, target: false }
+          ]}
+        ]
+      }
+    ];
+
+    let currentIdx = 0;
+    let flatEntries = [];
+    let sandboxRoot = document.getElementById("hidden-sandbox");
+
+    function splitTopLevelCommas(str) {
+      const parts = [];
+      let depth = 0, quote = null, cur = "";
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (quote) {
+          cur += ch;
+          if (ch === quote && str[i - 1] !== "\\") quote = null;
+        } else if (ch === '"' || ch === "'") {
+          quote = ch; cur += ch;
+        } else if (ch === "(" || ch === "[") {
+          depth++; cur += ch;
+        } else if (ch === ")" || ch === "]") {
+          depth = Math.max(0, depth - 1); cur += ch;
+        } else if (ch === "," && depth === 0) {
+          if (cur.trim()) parts.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.trim()) parts.push(cur.trim());
+      return parts;
+    }
+
+    function compareSpec(a, b) {
+      if (a[0] !== b[0]) return a[0] - b[0];
+      if (a[1] !== b[1]) return a[1] - b[1];
+      return a[2] - b[2];
+    }
+
+    function calcSingleSpec(sel) {
+      let s = sel.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+      if (!s) return [0, 0, 0];
+
+      let a = 0, b = 0, c = 0;
+
+      // Handle :where(...), :is(...), :not(...), :has(...)
+      const fnRegex = /:(where|is|not|has|matches)\(([^()]*)\)/i;
+      let guard = 0;
+      while (fnRegex.test(s) && guard++ < 20) {
+        s = s.replace(fnRegex, (_, fn, inner) => {
+          if (fn.toLowerCase() === "where") return " ";
+          const subParts = splitTopLevelCommas(inner);
+          let best = [0, 0, 0];
+          for (const sp of subParts) {
+            const subSpec = calcSingleSpec(sp);
+            if (compareSpec(subSpec, best) > 0) best = subSpec;
+          }
+          a += best[0]; b += best[1]; c += best[2];
+          return " ";
+        });
+      }
+
+      // Strip attribute selectors [...] -> each counts as +1 class-level (b)
+      s = s.replace(/\[[^\]]*\]/g, () => { b++; return " "; });
+
+      // Pseudo-elements ::before, ::after, etc. and legacy single-colon
+      s = s.replace(/::[a-zA-Z-]+|:(before|after|first-line|first-letter)\b/gi, () => { c++; return " "; });
+
+      // Strip functional pseudo-classes args like :nth-child(2n+1)
+      s = s.replace(/:([a-zA-Z-]+)\(([^)]*)\)/g, (_, fn, arg) => {
+        b++;
+        const ofMatch = arg.match(/\bof\s+(.+)$/i);
+        if (ofMatch) {
+          const subParts = splitTopLevelCommas(ofMatch[1]);
+          let best = [0, 0, 0];
+          for (const sp of subParts) {
+            const subSpec = calcSingleSpec(sp);
+            if (compareSpec(subSpec, best) > 0) best = subSpec;
+          }
+          a += best[0]; b += best[1]; c += best[2];
+        }
+        return " ";
+      });
+
+      // IDs
+      s = s.replace(/#[a-zA-Z0-9_-]+/g, () => { a++; return " "; });
+      // Classes
+      s = s.replace(/\.[a-zA-Z0-9_-]+/g, () => { b++; return " "; });
+      // Remaining pseudo-classes
+      s = s.replace(/:[a-zA-Z0-9_-]+/g, () => { b++; return " "; });
+      // Combinators and universal
+      s = s.replace(/[>+~*|]/g, " ");
+      // Remaining type selectors
+      const types = s.trim().split(/\s+/).filter(Boolean);
+      for (const t of types) {
+        if (/^[a-zA-Z][a-zA-Z0-9-]*$/.test(t)) c++;
+      }
+      return [a, b, c];
+    }
+
+    function getRankLabel(spec, hasImportant) {
+      if (hasImportant) return "⚠️ CẤM THUẬT (!important)";
+      const [a, b, c] = spec;
+      if (a >= 2) return "Thần Cấp (Multi-ID)";
+      if (a === 1) return "Cấp Kage (#ID)";
+      if (b >= 3) return "Ám Bộ Tinh Anh";
+      if (b >= 1) return "Thượng Nhẫn (Class)";
+      if (c >= 1) return "Hạ Nhẫn (Tag)";
+      return "Phàm Nhân (0)";
+    }
+
+    function buildDomTree(nodeDefs, parentEl) {
+      for (const def of nodeDefs) {
+        const el = document.createElement(def.tag);
+        if (def.id) el.id = def.id;
+        if (def.cls) el.className = def.cls;
+        if (def.attrs) {
+          for (const [k, v] of Object.entries(def.attrs)) {
+            el.setAttribute(k, v);
+          }
+        }
+        if (def.text && (!def.children || def.children.length === 0)) {
+          el.textContent = def.text;
+        }
+        parentEl.appendChild(el);
+        flatEntries.push({ def, el });
+        if (def.children && def.children.length > 0) {
+          buildDomTree(def.children, el);
+        }
+      }
+    }
+
+    function formatNodeLabel(def) {
+      let attrs = "";
+      if (def.id) attrs += ` id="${def.id}"`;
+      if (def.cls) attrs += ` class="${def.cls}"`;
+      if (def.attrs) {
+        for (const [k, v] of Object.entries(def.attrs)) {
+          attrs += v === "" ? ` ${k}` : ` ${k}="${v}"`;
+        }
+      }
+      const open = `<${def.tag}${attrs}>`;
+      if (def.children && def.children.length > 0) {
+        return `${open} ... </${def.tag}>`;
+      }
+      return `${open}${def.text || ""}</${def.tag}>`;
+    }
+
+    function loadStage(idx) {
+      currentIdx = idx;
+      const stage = STAGES[idx];
+
+      // Render tabs
+      const tabsEl = document.getElementById("stage-tabs");
+      tabsEl.innerHTML = "";
+      STAGES.forEach((st, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = i === idx;
+        btn.className = active
+          ? "px-2 py-0.5 rounded text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer"
+          : "px-2 py-0.5 rounded text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] bg-[var(--card)] border border-[var(--card-border)] cursor-pointer";
+        btn.textContent = st.tab;
+        btn.onclick = () => loadStage(i);
+        tabsEl.appendChild(btn);
+      });
+
+      document.getElementById("stage-badge").textContent = stage.badge;
+      document.getElementById("stage-title").textContent = stage.title;
+      document.getElementById("stage-desc").textContent = stage.desc;
+
+      const hintBox = document.getElementById("hint-box");
+      hintBox.classList.add("hidden");
+      hintBox.textContent = "📜 Bí kíp: " + stage.hint;
+
+      // Build clean DOM
+      sandboxRoot.innerHTML = "";
+      flatEntries = [];
+      buildDomTree(stage.nodes, sandboxRoot);
+
+      const input = document.getElementById("selector-input");
+      input.value = stage.sample || "";
+      evaluateSelector();
+    }
+
+    function evaluateSelector() {
+      const raw = document.getElementById("selector-input").value;
+      const hasImportant = /!\s*important\b/i.test(raw);
+      const cleanSel = raw.replace(/!\s*important\b/gi, "").trim();
+
+      // Update Scouter
+      const parts = splitTopLevelCommas(cleanSel);
+      let maxSpec = [0, 0, 0];
+      for (const p of parts) {
+        const sp = calcSingleSpec(p);
+        if (compareSpec(sp, maxSpec) > 0) maxSpec = sp;
+      }
+      document.getElementById("scouter-tuple").textContent = `(${maxSpec[0]}, ${maxSpec[1]}, ${maxSpec[2]})`;
+      document.getElementById("scouter-rank").textContent = getRankLabel(maxSpec, hasImportant);
+
+      let matchedSet = new Set();
+      let syntaxErr = false;
+
+      if (cleanSel) {
+        try {
+          const found = sandboxRoot.querySelectorAll(cleanSel);
+          found.forEach(el => matchedSet.add(el));
+        } catch (e) {
+          syntaxErr = true;
+        }
+      }
+
+      const stage = STAGES[currentIdx];
+      const isSandbox = currentIdx === STAGES.length - 1;
+      const domView = document.getElementById("dom-view");
+      domView.innerHTML = "";
+
+      let totalTargets = 0;
+      let hitTargets = 0;
+      let friendlyFire = 0;
+
+      for (const { def, el } of flatEntries) {
+        if (def.target) totalTargets++;
+        const isHit = matchedSet.has(el);
+        if (isHit && def.target) hitTargets++;
+        if (isHit && !def.target && !isSandbox) friendlyFire++;
+
+        const row = document.createElement("div");
+        row.style.paddingLeft = `${def.depth * 16 + 8}px`;
+
+        let borderCls = "border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)]";
+        if (isHit && (def.target || isSandbox)) {
+          borderCls = "border-[var(--success)] bg-[var(--secondary)] text-[var(--foreground)] font-semibold";
+        } else if (isHit && !def.target) {
+          borderCls = "border-[var(--error)] bg-[var(--card)] text-[var(--error)]";
+        }
+
+        row.className = `flex items-center justify-between gap-2 py-1 pr-2 rounded border ${borderCls} transition`;
+
+        const codeSpan = document.createElement("span");
+        codeSpan.className = "truncate";
+        codeSpan.textContent = formatNodeLabel(def);
+
+        const badgeSpan = document.createElement("span");
+        badgeSpan.className = "shrink-0 text-xs font-sans font-semibold";
+
+        if (isSandbox) {
+          badgeSpan.textContent = isHit ? "⚡ KHÓA MỤC TIÊU!" : "";
+          badgeSpan.style.color = "var(--success)";
+        } else if (isHit && def.target) {
+          badgeSpan.textContent = "⚡ TRÚNG ĐÍCH!";
+          badgeSpan.style.color = "var(--success)";
+        } else if (isHit && !def.target) {
+          badgeSpan.textContent = "💥 NHẦM ĐỒNG ĐỘI!";
+          badgeSpan.style.color = "var(--error)";
+        } else if (def.target) {
+          badgeSpan.textContent = "🎯 Mục tiêu";
+          badgeSpan.style.color = "var(--warning)";
+        }
+
+        row.appendChild(codeSpan);
+        row.appendChild(badgeSpan);
+        domView.appendChild(row);
+      }
+
+      const statusEl = document.getElementById("battle-status");
+      const counterEl = document.getElementById("hit-counter");
+
+      if (isSandbox) {
+        counterEl.textContent = `Đã khóa: ${matchedSet.size} phần tử`;
+        if (!cleanSel) {
+          statusEl.textContent = "NHẬP CHIÊU THỨC...";
+          statusEl.style.color = "var(--muted-foreground)";
+        } else if (syntaxErr) {
+          statusEl.textContent = "TẨU HỎA NHẬP MA (Lỗi cú pháp)";
+          statusEl.style.color = "var(--error)";
+        } else {
+          statusEl.textContent = `⚡ UY LỰC: ${matchedSet.size} MỤC TIÊU`;
+          statusEl.style.color = "var(--primary)";
+        }
+      } else {
+        counterEl.textContent = `Trúng đích: ${hitTargets}/${totalTargets}`;
+        if (!cleanSel) {
+          statusEl.textContent = "CHỜ TUNG CHIÊU...";
+          statusEl.style.color = "var(--muted-foreground)";
+        } else if (syntaxErr) {
+          statusEl.textContent = "SAI ẤN CHÚ (Lỗi cú pháp)";
+          statusEl.style.color = "var(--error)";
+        } else if (hitTargets === totalTargets && friendlyFire === 0 && totalTargets > 0) {
+          statusEl.textContent = "🔥 DON!! TUYỆT KỸ HOÀN HẢO!";
+          statusEl.style.color = "var(--success)";
+        } else if (friendlyFire > 0) {
+          statusEl.textContent = `💥 TRÚNG NHẦM (${friendlyFire})!`;
+          statusEl.style.color = "var(--error)";
+        } else if (hitTargets > 0) {
+          statusEl.textContent = `⚔️ MỚI TRÚNG ${hitTargets}/${totalTargets}`;
+          statusEl.style.color = "var(--warning)";
+        } else {
+          statusEl.textContent = "💨 CHÉM TRƯỢT!";
+          statusEl.style.color = "var(--muted-foreground)";
+        }
+      }
+    }
+
+    document.getElementById("selector-input").addEventListener("input", evaluateSelector);
+    document.getElementById("hint-btn").addEventListener("click", () => {
+      document.getElementById("hint-box").classList.toggle("hidden");
+    });
+
+    loadStage(0);
+  </script>
+</body>
+</html>

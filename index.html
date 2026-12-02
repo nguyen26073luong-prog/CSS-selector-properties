@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đại Chiến DOM Giới — Bí Kíp CSS Selector Trực Quan</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --paper: #fffdf7;
+      --panel: #ffffff;
+      --muted: #4b5563;
+      --accent: #ef4444;
+      --accent-dark: #b91c1c;
+      --gold: #f59e0b;
+      --gold-soft: #fef3c7;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --code-bg: #1e293b;
+      --code-fg: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image: radial-gradient(#d1d5db 1px, transparent 1px);
+      background-size: 16px 16px;
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* Manga Panel & Hard Shadow */
+    .manga-panel {
+      background: var(--panel);
+      border: 3px solid var(--ink);
+      box-shadow: 5px 5px 0 var(--ink);
+      border-radius: 10px;
+    }
+
+    .manga-btn {
+      font-family: inherit;
+      font-weight: 700;
+      border: 2.5px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .manga-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .manga-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .manga-btn.primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .manga-btn.gold {
+      background: var(--gold);
+      color: var(--ink);
+    }
+
+    .manga-btn.active-tab {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    /* Header Banner */
+    .hero {
+      overflow: hidden;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .hero-banner-wrap {
+      position: relative;
+      min-height: 220px;
+      overflow: hidden;
+      border-bottom: 3px solid var(--ink);
+      background: #0f172a;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .hero-banner-wrap img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 35%;
+      display: block;
+    }
+
+    .hero-overlay {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      background: linear-gradient(90deg, rgba(17, 24, 39, 0.92) 0%, rgba(17, 24, 39, 0.72) 60%, rgba(17, 24, 39, 0.35) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 20px 24px;
+      color: #fff;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      width: fit-content;
+      background: var(--gold);
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 12px;
+      padding: 3px 10px;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .hero p {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: #e5e7eb;
+      max-width: 680px;
+    }
+
+    .hero-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: #fefce8;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quick-guide-pill {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Main 2-column Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .workspace > main,
+    .workspace > aside {
+      min-width: 0;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .visualizer-panel {
+        position: static;
+      }
+    }
+
+    /* Arc Navigation */
+    .arc-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .arc-chip {
+      padding: 6px 12px;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .arc-chip.active {
+      background: var(--gold);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    /* Lesson Cards */
+    .arc-intro {
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      background: var(--blue-soft);
+    }
+
+    .arc-intro h2 {
+      margin: 0 0 6px;
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    .arc-intro p {
+      margin: 0;
+      font-size: 13.5px;
+      color: #1e3a8a;
+    }
+
+    .lesson-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lesson-card {
+      padding: 16px 18px;
+      transition: border-color 0.15s;
+    }
+
+    .lesson-card.selected {
+      border-color: var(--accent);
+      box-shadow: 5px 5px 0 var(--accent);
+    }
+
+    .lesson-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .lesson-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .syntax-pill {
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 14px;
+      font-weight: 800;
+      background: var(--code-bg);
+      color: #fde047;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 2px solid var(--ink);
+    }
+
+    .lesson-name {
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .steps-box {
+      background: #f9fafb;
+      border: 2px dashed #9ca3af;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .step-row {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .step-tag {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1.5px solid var(--ink);
+      text-transform: uppercase;
+    }
+
+    .step-tag.when { background: var(--blue-soft); }
+    .step-tag.how { background: var(--green-soft); }
+    .step-tag.warn { background: var(--gold-soft); }
+
+    /* Sticky Right Panel: Live DOM Visualizer & Scouter */
+    .visualizer-panel {
+      position: sticky;
+      top: 16px;
+      padding: 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 2.5px solid var(--ink);
+      margin-bottom: 12px;
+    }
+
+    .panel-header h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .scouter-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 2.5px solid var(--ink);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .scouter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .scouter-rank {
+      background: var(--gold);
+      color: var(--ink);
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .scouter-bars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .spec-col {
+      background: #1e293b;
+      border-radius: 6px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .spec-num {
+      font-family: Consolas, monospace;
+      font-size: 18px;
+      font-weight: 900;
+      color: #38bdf8;
+    }
+
+    .spec-label {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    /* Live Selector Input */
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 2.5px solid var(--ink);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+
+    .input-wrap span {
+      font-weight: 900;
+      font-size: 13px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .status-banner {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 2px solid var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Visual DOM Tree */
+    .dom-tree {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 12.5px;
+    }
+
+    .dom-node {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 2px solid #cbd5e1;
+      border-radius: 7px;
+      background: #f8fafc;
+      transition: all 0.15s ease;
+    }
+
+    .dom-node.hit {
+      border-color: var(--green);
+      background: var(--green-soft);
+      box-shadow: 3px 3px 0 var(--green);
+      font-weight: 700;
+    }
+
+    .dom-node.wrong {
+      border-color: var(--accent);
+      background: #fee2e2;
+      box-shadow: 3px 3px 0 var(--accent);
+    }
+
+    .dom-node.target-hint {
+      border-style: dashed;
+      border-color: var(--gold);
+      background: #fffbeb;
+    }
+
+    .node-code {
+      min-width: 0;
+      white-space: normal;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+
+    .tag-c { color: #1d4ed8; font-weight: 700; }
+    .id-c { color: #b91c1c; font-weight: 700; }
+    .cls-c { color: #047857; font-weight: 700; }
+    .attr-c { color: #7c3aed; }
+    .txt-c { color: #475569; font-family: "Segoe UI", sans-serif; font-size: 12px; }
+
+    .node-badge {
+      flex-shrink: 0;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .explain-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--purple-soft);
+      border: 2px solid var(--ink);
+      font-size: 13px;
+    }
+
+    /* Practice Mode */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stage-card-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-card-btn.active {
+      background: var(--gold-soft);
+      box-shadow: 3px 3px 0 var(--ink);
+      font-weight: 700;
+    }
+
+    .stage-card-btn.cleared {
+      border-color: var(--green);
+    }
+
+    .mission-box {
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+
+    .hint-steps {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hint-item {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1.5px solid var(--ink);
+      background: #fefce8;
+      font-size: 13px;
+      display: none;
+    }
+
+    .hint-item.visible {
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* CSS Properties Module Styles */
+    .prop-syntax-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      border: 2px solid var(--ink);
+      font-size: 13px;
+    }
+
+    .prop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .css-editor-wrap {
+      border: 2.5px solid var(--ink);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      background: var(--code-bg);
+    }
+
+    .css-editor-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: #0f172a;
+      color: #fde047;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 1.5px solid #334155;
+    }
+
+    .css-editor-textarea {
+      width: 100%;
+      min-height: 112px;
+      padding: 10px 12px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      background: var(--code-bg);
+      color: var(--code-fg);
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .prop-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .prop-checklist {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1.5px solid var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #fff;
+    }
+
+    .check-row.pass {
+      background: var(--green-soft);
+      border-color: var(--green);
+    }
+
+    .check-row.fail {
+      background: #fef2f2;
+      border-color: #fca5a5;
+    }
+
+    .arena-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      background: #fefce8;
+    }
+
+    .arena-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .arena-total {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink);
+      background: var(--gold-soft);
+      border: 2px solid var(--ink);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Hero Manga Header -->
+    <header class="manga-panel hero">
+      <div class="hero-banner-wrap">
+        <img src="./shounen_css_banner_v2_1795575315492.jpg" alt="Đại Chiến DOM Giới — Bí Kíp CSS Selector" />
+        <div class="hero-overlay">
+          <span class="hero-badge">SHONEN CSS ACADEMY • BẢN TRỰC QUAN</span>
+          <h1>ĐẠI CHIẾN DOM GIỚI: CSS SELECTOR & PROPERTIES</h1>
+          <p>Làm chủ trọn bộ <strong>CSS Selector</strong> (khóa mục tiêu DOM) và <strong>CSS Properties</strong> (tạo hình, Flexbox, Grid, Position) với sandbox cô lập và chấm bài thông minh.</p>
+        </div>
+      </div>
+      <div class="hero-toolbar">
+        <div class="mode-switch">
+          <button id="btn-mode-learn" class="manga-btn active-tab" type="button">📖 Chế Độ 1: Tàng Kinh Các (Lý Thuyết)</button>
+          <button id="btn-mode-dojo" class="manga-btn" type="button">⚔️ Chế Độ 2: Đấu Trường CSS (Selector & Properties)</button>
+        </div>
+        <div id="quick-guide-pill" class="quick-guide-pill">
+          💡 Mẹo: Bấm <strong>"▶ Bắn thử"</strong> ở bất kỳ chiêu nào để thấy cây DOM bên phải phát sáng ngay lập tức!
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="workspace">
+      <!-- Left Column: Lessons OR Dojo Missions -->
+      <main>
+        <!-- LEARN MODE -->
+        <section id="learn-section">
+          <div id="arc-nav" class="arc-nav"></div>
+          <div id="arc-intro" class="manga-panel arc-intro"></div>
+          <div id="lesson-list" class="lesson-list"></div>
+        </section>
+
+        <!-- UNIFIED DOJO MODE (SELECTOR + PROPERTIES) -->
+        <section id="dojo-section" class="hidden">
+          <div class="manga-panel arena-bar">
+            <div class="arena-tabs">
+              <button id="btn-arena-selector" type="button" class="manga-btn active-tab">⚔️ CSS Selector (0/8)</button>
+              <button id="btn-arena-props" type="button" class="manga-btn">🎨 CSS Properties (0/12)</button>
+            </div>
+            <span id="arena-total-badge" class="arena-total">🏆 Tổng: 0/20 màn</span>
+          </div>
+
+          <!-- Selector Arena -->
+          <div id="dojo-selector-arena">
+            <div id="stage-grid" class="stage-grid"></div>
+            <div id="mission-box" class="manga-panel mission-box"></div>
+          </div>
+
+          <!-- Properties Arena -->
+          <div id="dojo-properties-arena" class="hidden">
+            <div id="prop-cat-nav" class="arc-nav"></div>
+            <div id="prop-stage-grid" class="stage-grid"></div>
+            <div id="prop-mission-box" class="manga-panel mission-box"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Column: Sticky Live Visualizer -->
+      <aside class="manga-panel visualizer-panel">
+        <div class="panel-header">
+          <h3 id="viz-panel-title">🌳 CÂY DOM TRỰC QUAN & SCOUTER</h3>
+          <span id="viz-context-badge" style="font-size:12px; font-weight:800; color:var(--purple);">TÀNG KINH CÁC</span>
+        </div>
+
+        <!-- SELECTOR VISUALIZER PANE -->
+        <div id="selector-viz-pane">
+          <!-- Specificity Scouter -->
+          <div class="scouter-box">
+            <div class="scouter-top">
+              <span>📟 MÁY ĐO LỰC CHIẾN (SPECIFICITY)</span>
+              <span id="scouter-rank" class="scouter-rank">Phàm Nhân</span>
+            </div>
+            <div class="scouter-bars">
+              <div class="spec-col">
+                <div id="spec-id" class="spec-num">0</div>
+                <div class="spec-label">#ID (Cấp Kage)</div>
+              </div>
+              <div class="spec-col">
+                <div id="spec-cls" class="spec-num">0</div>
+                <div class="spec-label">.Class / [Attr] / :</div>
+              </div>
+              <div class="spec-col">
+                <div id="spec-tag" class="spec-num">0</div>
+                <div class="spec-label">Tag / ::</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selector Input -->
+          <div class="input-wrap">
+            <span>⚔️ CHIÊU:</span>
+            <input id="live-input" type="text" spellcheck="false" autocomplete="off" placeholder="Nhập hoặc bấm 'Bắn thử'..." />
+          </div>
+
+          <!-- Status -->
+          <div id="status-banner" class="status-banner" style="background:#f3f4f6;">
+            <span id="status-text">Sẵn sàng khai hỏa!</span>
+            <span id="hit-count">0 mục tiêu</span>
+          </div>
+
+          <!-- Visual DOM Tree -->
+          <div id="dom-tree" class="dom-tree"></div>
+
+          <!-- Live Explanation -->
+          <div id="explain-box" class="explain-box"></div>
+        </div>
+
+        <!-- PROPERTIES VISUALIZER PANE -->
+        <div id="property-viz-pane" class="hidden">
+          <div class="css-editor-wrap">
+            <div class="css-editor-head">
+              <span id="prop-target-label">🎯 Mục tiêu: .shield {</span>
+              <span>CSS Declarations</span>
+            </div>
+            <textarea id="prop-css-input" class="css-editor-textarea" spellcheck="false" placeholder="Nhập thuộc tính CSS (VD: display: flex; justify-content: center;)..."></textarea>
+            <div class="css-editor-head" style="border-top:1.5px solid #334155; border-bottom:none;">
+              <span>}</span>
+              <span style="color:#94a3b8; font-weight:400;">Tự động lưu nháp & chấm điểm</span>
+            </div>
+          </div>
+
+          <div class="prop-toolbar">
+            <button id="btn-toggle-ghost" type="button" class="manga-btn">👁️ Khung mục tiêu mẫu: BẬT</button>
+            <span id="prop-progress-pill" style="font-size:12px; font-weight:800; color:var(--green);">Hoàn thành: 0/12</span>
+          </div>
+
+          <div id="prop-status-banner" class="status-banner" style="background:#f3f4f6;">
+            <span id="prop-status-text">Hãy viết CSS cho phần tử mục tiêu...</span>
+            <span id="prop-check-count">0/0 đạt</span>
+          </div>
+
+          <!-- Isolated Shadow DOM Preview -->
+          <div id="prop-preview-host"></div>
+
+          <!-- Semantic Checklist -->
+          <div id="prop-checklist" class="prop-checklist"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Hidden sandbox for real browser querySelectorAll -->
+  <div id="sandbox-dom" class="hidden"></div>
+
+  <!-- Modular Data & Core Scripts -->
+  <script src="./core/storage.js"></script>
+  <script src="./core/property-validator.js"></script>
+  <script src="./data/selector-data.js"></script>
+  <script src="./data/properties-data.js"></script>
+
+  <script>
+    const { ARCS, STAGES } = window.SELECTOR_DATA;
+    const { CATEGORIES: PROP_CATEGORIES, CHALLENGES: PROP_CHALLENGES } = window.PROPERTIES_DATA;
+
+    let savedMode = window.AppStorage.getLastMode();
+    let mode = savedMode === "dojo" || savedMode === "props" ? "dojo" : "learn";
+    let dojoArena = savedMode === "props" ? "props" : "selector";
+    let activeArcIdx = 0;
+    let activeLessonIdx = 0;
+    let activeStageIdx = 0;
+    let clearedStages = new Set(window.AppStorage.getSelectorCleared());
+    let flatNodes = [];
+
+    // Properties state
+    let activePropCat = "all";
+    let activePropId = PROP_CHALLENGES[0].id;
+    let clearedProps = new Set(window.AppStorage.getPropertyCleared());
+    let showGhostOutline = true;
+
+    const sandboxRoot = document.getElementById("sandbox-dom");
+    const liveInput = document.getElementById("live-input");
+    const propCssInput = document.getElementById("prop-css-input");
+    const propPreviewHost = document.getElementById("prop-preview-host");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* --- Specificity Calculator --- */
+    function splitTopCommas(str) {
+      const parts = [];
+      let d = 0, q = null, cur = "";
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (q) {
+          cur += ch;
+          if (ch === q && str[i - 1] !== "\\") q = null;
+        } else if (ch === '"' || ch === "'") {
+          q = ch; cur += ch;
+        } else if (ch === "(" || ch === "[") {
+          d++; cur += ch;
+        } else if (ch === ")" || ch === "]") {
+          d = Math.max(0, d - 1); cur += ch;
+        } else if (ch === "," && d === 0) {
+          if (cur.trim()) parts.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur.trim()) parts.push(cur.trim());
+      return parts;
+    }
+
+    function cmpSpec(a, b) {
+      if (a[0] !== b[0]) return a[0] - b[0];
+      if (a[1] !== b[1]) return a[1] - b[1];
+      return a[2] - b[2];
+    }
+
+    function calcSpec(sel) {
+      let s = sel.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+      if (!s) return [0, 0, 0];
+      let a = 0, b = 0, c = 0;
+      const fnRx = /:(where|is|not|has|matches)\(([^()]*)\)/i;
+      let guard = 0;
+      while (fnRx.test(s) && guard++ < 20) {
+        s = s.replace(fnRx, (_, fn, inner) => {
+          if (fn.toLowerCase() === "where") return " ";
+          let best = [0, 0, 0];
+          for (const sp of splitTopCommas(inner)) {
+            const sub = calcSpec(sp);
+            if (cmpSpec(sub, best) > 0) best = sub;
+          }
+          a += best[0]; b += best[1]; c += best[2];
+          return " ";
+        });
+      }
+      s = s.replace(/\[[^\]]*\]/g, () => { b++; return " "; });
+      s = s.replace(/::[a-zA-Z-]+|:(before|after|first-line|first-letter)\b/gi, () => { c++; return " "; });
+      s = s.replace(/:([a-zA-Z-]+)\(([^)]*)\)/g, (_, fn, arg) => {
+        b++;
+        const ofM = arg.match(/\bof\s+(.+)$/i);
+        if (ofM) {
+          let best = [0, 0, 0];
+          for (const sp of splitTopCommas(ofM[1])) {
+            const sub = calcSpec(sp);
+            if (cmpSpec(sub, best) > 0) best = sub;
+          }
+          a += best[0]; b += best[1]; c += best[2];
+        }
+        return " ";
+      });
+      s = s.replace(/#[a-zA-Z0-9_-]+/g, () => { a++; return " "; });
+      s = s.replace(/\.[a-zA-Z0-9_-]+/g, () => { b++; return " "; });
+      s = s.replace(/:[a-zA-Z0-9_-]+/g, () => { b++; return " "; });
+      s = s.replace(/[>+~*|]/g, " ");
+      for (const t of s.trim().split(/\s+/).filter(Boolean)) {
+        if (/^[a-zA-Z][a-zA-Z0-9-]*$/.test(t)) c++;
+      }
+      return [a, b, c];
+    }
+
+    function getRank(spec, hasImp) {
+      if (hasImp) return "⚠️ CẤM THUẬT (!important)";
+      const [a, b, c] = spec;
+      if (a >= 1) return "Cấp Kage (#ID)";
+      if (b >= 2) return "Ám Bộ Tinh Anh";
+      if (b === 1) return "Thượng Nhẫn (.Class)";
+      if (c >= 1) return "Hạ Nhẫn (Tag)";
+      return "Phàm Nhân (0)";
+    }
+
+    /* --- DOM Builder --- */
+    function buildSandbox(defs, parentEl) {
+      for (const def of defs) {
+        const el = document.createElement(def.tag);
+        if (def.id) el.id = def.id;
+        if (def.cls) el.className = def.cls;
+        if (def.attrs) {
+          for (const [k, v] of Object.entries(def.attrs)) el.setAttribute(k, v);
+        }
+        if (def.text && (!def.children || def.children.length === 0)) {
+          el.textContent = def.text;
+        }
+        parentEl.appendChild(el);
+        flatNodes.push({ def, el });
+        if (def.children && def.children.length > 0) {
+          buildSandbox(def.children, el);
+        }
+      }
+    }
+
+    function renderNodeHtml(def) {
+      let html = `<span class="tag-c">&lt;${escapeHtml(def.tag)}</span>`;
+      if (def.id) html += ` <span class="id-c">id="${escapeHtml(def.id)}"</span>`;
+      if (def.cls) html += ` <span class="cls-c">class="${escapeHtml(def.cls)}"</span>`;
+      if (def.attrs) {
+        for (const [k, v] of Object.entries(def.attrs)) {
+          html += v === "" ? ` <span class="attr-c">${escapeHtml(k)}</span>` : ` <span class="attr-c">${escapeHtml(k)}="${escapeHtml(v)}"</span>`;
+        }
+      }
+      html += `<span class="tag-c">&gt;</span>`;
+      if (def.text && (!def.children || def.children.length === 0)) {
+        html += ` <span class="txt-c">${escapeHtml(def.text)}</span>`;
+      } else if (def.children && def.children.length > 0) {
+        html += ` <span class="txt-c">...</span>`;
+      }
+      return html;
+    }
+
+    function evaluate() {
+      const raw = liveInput.value;
+      const hasImp = /!\s*important\b/i.test(raw);
+      const clean = raw.replace(/!\s*important\b/gi, "").trim();
+
+      let maxSpec = [0, 0, 0];
+      for (const p of splitTopCommas(clean)) {
+        const sp = calcSpec(p);
+        if (cmpSpec(sp, maxSpec) > 0) maxSpec = sp;
+      }
+      document.getElementById("spec-id").textContent = maxSpec[0];
+      document.getElementById("spec-cls").textContent = maxSpec[1];
+      document.getElementById("spec-tag").textContent = maxSpec[2];
+      document.getElementById("scouter-rank").textContent = getRank(maxSpec, hasImp);
+
+      const matched = new Set();
+      let err = false;
+      if (clean) {
+        try {
+          sandboxRoot.querySelectorAll(clean).forEach(el => matched.add(el));
+        } catch (e) {
+          err = true;
+        }
+      }
+
+      const domTreeEl = document.getElementById("dom-tree");
+      domTreeEl.innerHTML = "";
+      let totalTargets = 0, hitTargets = 0, wrongHits = 0;
+
+      for (const { def, el } of flatNodes) {
+        const isHit = matched.has(el);
+        const isTarget = Boolean(def.target);
+        if (isTarget) totalTargets++;
+        if (isHit && isTarget) hitTargets++;
+        if (isHit && !isTarget && mode === "dojo") wrongHits++;
+
+        const row = document.createElement("div");
+        row.style.marginLeft = `${def.depth * 18}px`;
+        let cls = "dom-node";
+        let badge = "";
+
+        if (mode === "learn") {
+          if (isHit) {
+            cls += " hit";
+            badge = `<span class="node-badge" style="background:var(--green); color:#fff;">⚡ TRÚNG ĐÍCH</span>`;
+          }
+        } else {
+          if (isHit && isTarget) {
+            cls += " hit";
+            badge = `<span class="node-badge" style="background:var(--green); color:#fff;">⚡ CHUẨN!</span>`;
+          } else if (isHit && !isTarget) {
+            cls += " wrong";
+            badge = `<span class="node-badge" style="background:var(--accent); color:#fff;">💥 NHẦM!</span>`;
+          } else if (isTarget) {
+            cls += " target-hint";
+            badge = `<span class="node-badge" style="background:var(--gold); color:var(--ink);">🎯 Mục tiêu</span>`;
+          }
+        }
+
+        row.className = cls;
+        row.innerHTML = `<span class="node-code">${renderNodeHtml(def)}</span>${badge}`;
+        domTreeEl.appendChild(row);
+      }
+
+      const banner = document.getElementById("status-banner");
+      const statusText = document.getElementById("status-text");
+      const hitCount = document.getElementById("hit-count");
+
+      if (mode === "learn") {
+        hitCount.textContent = `${matched.size} phần tử trúng đòn`;
+        if (!clean) {
+          banner.style.background = "#f3f4f6";
+          statusText.textContent = "Nhập selector hoặc bấm '⚡ Bắn thử'";
+        } else if (err) {
+          banner.style.background = "#fee2e2";
+          statusText.textContent = "⚠️ Lỗi cú pháp CSS Selector!";
+        } else {
+          banner.style.background = matched.size > 0 ? "var(--green-soft)" : "#f3f4f6";
+          statusText.textContent = matched.size > 0 ? "🔥 Đang khóa mục tiêu trên cây DOM!" : "💨 Chưa có thẻ nào khớp chiêu này";
+        }
+      } else {
+        hitCount.textContent = `Trúng: ${hitTargets}/${totalTargets}`;
+        if (!clean) {
+          banner.style.background = "#f3f4f6";
+          statusText.textContent = "Hãy nhập CSS Selector để giải màn này...";
+        } else if (err) {
+          banner.style.background = "#fee2e2";
+          statusText.textContent = "⚠️ Sai cú pháp CSS Selector!";
+        } else if (hitTargets === totalTargets && wrongHits === 0 && totalTargets > 0) {
+          banner.style.background = "var(--green-soft)";
+          statusText.textContent = "🔥 DON!! TUYỆT KỸ HOÀN HẢO! QUA MÀN!";
+          if (!clearedStages.has(activeStageIdx)) {
+            clearedStages.add(activeStageIdx);
+            window.AppStorage.saveSelectorCleared(clearedStages);
+            renderStageGrid();
+            updateArenaCounters();
+          }
+        } else if (wrongHits > 0) {
+          banner.style.background = "#fee2e2";
+          statusText.textContent = `💥 Bắn nhầm ${wrongHits} đồng đội! Hãy thu hẹp lại.`;
+        } else {
+          banner.style.background = "var(--gold-soft)";
+          statusText.textContent = `⚔️ Mới trúng ${hitTargets}/${totalTargets} mục tiêu.`;
+        }
+      }
+    }
+
+    /* --- Render Learn Mode --- */
+    function renderArcs() {
+      const nav = document.getElementById("arc-nav");
+      nav.innerHTML = "";
+      ARCS.forEach((arc, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "arc-chip" + (i === activeArcIdx ? " active" : "");
+        btn.textContent = arc.tab;
+        btn.onclick = () => {
+          activeArcIdx = i;
+          activeLessonIdx = 0;
+          renderArcs();
+          selectLesson(0);
+        };
+        nav.appendChild(btn);
+      });
+
+      const arc = ARCS[activeArcIdx];
+      document.getElementById("arc-intro").innerHTML = `<h2>${arc.title}</h2><p>${arc.desc}</p>`;
+
+      const list = document.getElementById("lesson-list");
+      list.innerHTML = "";
+      arc.lessons.forEach((ls, idx) => {
+        const card = document.createElement("div");
+        card.className = "manga-panel lesson-card" + (idx === activeLessonIdx ? " selected" : "");
+        card.innerHTML = `
+          <div class="lesson-top">
+            <div class="lesson-title-group">
+              <span class="syntax-pill">${escapeHtml(ls.syntax)}</span>
+              <span class="lesson-name">${escapeHtml(ls.name)}</span>
+            </div>
+            <button type="button" class="manga-btn gold">▶ Bắn thử</button>
+          </div>
+          <div class="steps-box">
+            <div class="step-row"><span class="step-tag when">Khi nào dùng</span><span>${escapeHtml(ls.when)}</span></div>
+            <div class="step-row"><span class="step-tag how">Cách viết</span><span>${escapeHtml(ls.how)}</span></div>
+            <div class="step-row"><span class="step-tag warn">Lưu ý</span><span>${escapeHtml(ls.warn)}</span></div>
+          </div>
+        `;
+        card.querySelector("button").onclick = () => selectLesson(idx);
+        list.appendChild(card);
+      });
+    }
+
+    function selectLesson(idx) {
+      activeLessonIdx = idx;
+      renderArcs();
+      const ls = ARCS[activeArcIdx].lessons[idx];
+      sandboxRoot.innerHTML = "";
+      flatNodes = [];
+      buildSandbox(ls.dom, sandboxRoot);
+      liveInput.value = ls.syntax;
+      document.getElementById("explain-box").innerHTML = `<strong>📖 Giải thích trực quan:</strong> ${escapeHtml(ls.explain)}`;
+      evaluate();
+    }
+
+    /* --- Render Dojo Mode --- */
+    function renderStageGrid() {
+      const grid = document.getElementById("stage-grid");
+      grid.innerHTML = "";
+      STAGES.forEach((st, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const cleared = clearedStages.has(i);
+        btn.className = "stage-card-btn" + (i === activeStageIdx ? " active" : "") + (cleared ? " cleared" : "");
+        btn.innerHTML = `<div>${cleared ? "✅" : "⚔️"} ${st.name}</div>`;
+        btn.onclick = () => loadStage(i);
+        grid.appendChild(btn);
+      });
+    }
+
+    function loadStage(idx) {
+      activeStageIdx = idx;
+      renderStageGrid();
+      const st = STAGES[idx];
+
+      const mBox = document.getElementById("mission-box");
+      mBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <span style="font-weight:900; color:var(--accent); font-size:13px;">NHIỆM VỤ ${idx + 1}/${STAGES.length}</span>
+          <button id="reveal-hint-btn" type="button" class="manga-btn">💡 Mở gợi ý từng bước</button>
+        </div>
+        <h2 style="margin:0 0 6px; font-size:20px; font-weight:900;">${escapeHtml(st.title)}</h2>
+        <p style="margin:0; font-size:14px;">${escapeHtml(st.mission)}</p>
+        <div id="hint-steps" class="hint-steps">
+          ${st.hints.map((h, hi) => `<div class="hint-item" data-step="${hi}">${escapeHtml(h)}</div>`).join("")}
+        </div>
+      `;
+
+      let shownHints = 0;
+      document.getElementById("reveal-hint-btn").onclick = () => {
+        const items = mBox.querySelectorAll(".hint-item");
+        if (shownHints < items.length) {
+          items[shownHints].classList.add("visible");
+          shownHints++;
+          if (shownHints >= items.length) {
+            document.getElementById("reveal-hint-btn").textContent = "📜 Đã mở hết bí kíp";
+          } else {
+            document.getElementById("reveal-hint-btn").textContent = `💡 Mở gợi ý tiếp (${shownHints}/${items.length})`;
+          }
+        }
+      };
+
+      sandboxRoot.innerHTML = "";
+      flatNodes = [];
+      buildSandbox(st.dom, sandboxRoot);
+      liveInput.value = "";
+      document.getElementById("explain-box").innerHTML = `<strong>🎯 Mục tiêu:</strong> Làm cho tất cả thẻ gắn nhãn <strong>🎯 Mục tiêu</strong> chuyển xanh mà không làm nổ các thẻ còn lại!`;
+      evaluate();
+    }
+
+    /* --- Properties Dojo Controller --- */
+    function getFilteredPropChallenges() {
+      if (activePropCat === "all") return PROP_CHALLENGES;
+      return PROP_CHALLENGES.filter((c) => c.category === activePropCat);
+    }
+
+    function renderPropCategories() {
+      const nav = document.getElementById("prop-cat-nav");
+      nav.innerHTML = "";
+      PROP_CATEGORIES.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "arc-chip" + (cat.id === activePropCat ? " active" : "");
+        btn.textContent = cat.label;
+        btn.onclick = () => {
+          activePropCat = cat.id;
+          const list = getFilteredPropChallenges();
+          if (list.length > 0 && !list.some((c) => c.id === activePropId)) {
+            activePropId = list[0].id;
+          }
+          renderPropCategories();
+          loadPropChallenge(activePropId);
+        };
+        nav.appendChild(btn);
+      });
+    }
+
+    function renderPropStages() {
+      const grid = document.getElementById("prop-stage-grid");
+      grid.innerHTML = "";
+      const list = getFilteredPropChallenges();
+      list.forEach((ch) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const cleared = clearedProps.has(ch.id);
+        btn.className = "stage-card-btn" + (ch.id === activePropId ? " active" : "") + (cleared ? " cleared" : "");
+        btn.innerHTML = `<div>${cleared ? "✅" : "🎨"} ${escapeHtml(ch.name)}</div>`;
+        btn.onclick = () => loadPropChallenge(ch.id);
+        grid.appendChild(btn);
+      });
+      document.getElementById("prop-progress-pill").textContent = `Hoàn thành: ${clearedProps.size}/${PROP_CHALLENGES.length}`;
+    }
+
+    function loadPropChallenge(id) {
+      activePropId = id;
+      const ch = PROP_CHALLENGES.find((c) => c.id === id) || PROP_CHALLENGES[0];
+      renderPropStages();
+
+      const mBox = document.getElementById("prop-mission-box");
+      mBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+          <span style="font-weight:900; color:var(--accent); font-size:13px;">BÀI TẬP CSS PROPERTIES</span>
+          <span style="font-size:12px; font-weight:700; color:var(--muted);">Mục tiêu: <code>${escapeHtml(ch.targetSelector)}</code></span>
+        </div>
+        <h2 style="margin:0 0 6px; font-size:20px; font-weight:900;">${escapeHtml(ch.title)}</h2>
+        <p style="margin:0; font-size:14px;">${escapeHtml(ch.mission)}</p>
+        <div class="prop-syntax-box">
+          <strong>📘 Cú pháp trọng tâm:</strong> ${escapeHtml(ch.syntaxGuide)}
+        </div>
+        <div class="prop-actions">
+          <button id="prop-hint-btn" type="button" class="manga-btn">💡 Mở gợi ý từng bước</button>
+          <button id="prop-solution-btn" type="button" class="manga-btn gold">🗝️ Xem lời giải</button>
+          <button id="prop-reset-btn" type="button" class="manga-btn">↺ Đặt lại code</button>
+        </div>
+        <div id="prop-hint-steps" class="hint-steps">
+          ${ch.hints.map((h, hi) => `<div class="hint-item" data-step="${hi}">${escapeHtml(h)}</div>`).join("")}
+        </div>
+      `;
+
+      let shownHints = 0;
+      document.getElementById("prop-hint-btn").onclick = () => {
+        const items = mBox.querySelectorAll(".hint-item");
+        if (shownHints < items.length) {
+          items[shownHints].classList.add("visible");
+          shownHints++;
+          document.getElementById("prop-hint-btn").textContent =
+            shownHints >= items.length ? "📜 Đã mở hết gợi ý" : `💡 Mở gợi ý tiếp (${shownHints}/${items.length})`;
+        }
+      };
+
+      document.getElementById("prop-solution-btn").onclick = () => {
+        propCssInput.value = ch.solutionCss;
+        window.AppStorage.savePropertyDraft(ch.id, ch.solutionCss);
+        evaluateProperties();
+      };
+
+      document.getElementById("prop-reset-btn").onclick = () => {
+        propCssInput.value = ch.starterCss;
+        window.AppStorage.savePropertyDraft(ch.id, ch.starterCss);
+        evaluateProperties();
+      };
+
+      document.getElementById("prop-target-label").textContent = `🎯 ${ch.targetSelector} {`;
+      const savedDraft = window.AppStorage.getPropertyDraft(ch.id);
+      propCssInput.value = savedDraft !== null ? savedDraft : ch.starterCss;
+      evaluateProperties();
+    }
+
+    function evaluateProperties() {
+      const ch = PROP_CHALLENGES.find((c) => c.id === activePropId) || PROP_CHALLENGES[0];
+      const rawCss = propCssInput.value;
+      window.AppStorage.savePropertyDraft(ch.id, rawCss);
+
+      const parsed = window.PropertyValidator.parseDeclarations(rawCss);
+      const shadow = window.PropertyValidator.renderPreview(propPreviewHost, ch, parsed, showGhostOutline);
+      const outcome = window.PropertyValidator.validate(shadow, ch, parsed);
+
+      const passCount = outcome.results.filter((r) => r.ok).length;
+      const totalCount = outcome.results.length;
+      document.getElementById("prop-check-count").textContent = `${passCount}/${totalCount} đạt`;
+
+      const banner = document.getElementById("prop-status-banner");
+      const statusText = document.getElementById("prop-status-text");
+      if (outcome.passed) {
+        banner.style.background = "var(--green-soft)";
+        statusText.textContent = "🔥 DON!! HOÀN THÀNH XUẤT SẮC!";
+        if (!clearedProps.has(ch.id)) {
+          clearedProps.add(ch.id);
+          window.AppStorage.savePropertyCleared(clearedProps);
+          renderPropStages();
+          updateArenaCounters();
+        }
+      } else {
+        banner.style.background = passCount > 0 ? "var(--gold-soft)" : "#f3f4f6";
+        statusText.textContent = parsed.blocked.length > 0
+          ? "⚠️ Cú pháp chưa hợp lệ trong sandbox!"
+          : "🎨 Tiếp tục chỉnh thuộc tính để đạt đủ tiêu chí...";
+      }
+
+      const checklistEl = document.getElementById("prop-checklist");
+      checklistEl.innerHTML = outcome.results
+        .map((r) => `<div class="check-row ${r.ok ? "pass" : "fail"}"><span>${r.ok ? "✅" : "⬜"}</span><span>${escapeHtml(r.label)}</span></div>`)
+        .join("");
+    }
+
+    function updateArenaCounters() {
+      const selDone = clearedStages.size;
+      const propDone = clearedProps.size;
+      const totalAll = STAGES.length + PROP_CHALLENGES.length;
+      document.getElementById("btn-arena-selector").textContent = `⚔️ CSS Selector (${selDone}/${STAGES.length})`;
+      document.getElementById("btn-arena-props").textContent = `🎨 CSS Properties (${propDone}/${PROP_CHALLENGES.length})`;
+      document.getElementById("arena-total-badge").textContent = `🏆 Tổng: ${selDone + propDone}/${totalAll} màn`;
+    }
+
+    /* --- Mode & Arena Switching --- */
+    function switchDojoArena(arena) {
+      dojoArena = arena === "props" ? "props" : "selector";
+      window.AppStorage.saveLastMode(dojoArena === "props" ? "props" : "dojo");
+
+      document.getElementById("btn-arena-selector").classList.toggle("active-tab", dojoArena === "selector");
+      document.getElementById("btn-arena-props").classList.toggle("active-tab", dojoArena === "props");
+
+      document.getElementById("dojo-selector-arena").classList.toggle("hidden", dojoArena !== "selector");
+      document.getElementById("dojo-properties-arena").classList.toggle("hidden", dojoArena !== "props");
+
+      document.getElementById("selector-viz-pane").classList.toggle("hidden", dojoArena === "props");
+      document.getElementById("property-viz-pane").classList.toggle("hidden", dojoArena !== "props");
+
+      updateArenaCounters();
+
+      if (dojoArena === "props") {
+        document.getElementById("viz-panel-title").textContent = "🎨 KHUNG PREVIEW CÔ LẬP (SHADOW DOM)";
+        document.getElementById("viz-context-badge").textContent = "ĐẤU TRƯỜNG PROPERTIES";
+        document.getElementById("quick-guide-pill").innerHTML = '💡 Mẹo: Code bạn gõ chỉ chạy trong <strong>Shadow DOM</strong>, không bao giờ làm vỡ giao diện chính!';
+        renderPropCategories();
+        loadPropChallenge(activePropId);
+      } else {
+        document.getElementById("viz-panel-title").textContent = "🌳 CÂY DOM TRỰC QUAN & SCOUTER";
+        document.getElementById("viz-context-badge").textContent = "ĐẤU TRƯỜNG SELECTOR";
+        document.getElementById("quick-guide-pill").innerHTML = '💡 Mẹo: Hãy khóa đúng mục tiêu <strong>🎯 Mục tiêu</strong> mà không bắn nhầm đồng đội!';
+        loadStage(activeStageIdx);
+      }
+    }
+
+    function switchMode(newMode) {
+      mode = newMode === "dojo" ? "dojo" : "learn";
+      if (mode === "learn") {
+        window.AppStorage.saveLastMode("learn");
+      } else {
+        window.AppStorage.saveLastMode(dojoArena === "props" ? "props" : "dojo");
+      }
+
+      document.getElementById("btn-mode-learn").classList.toggle("active-tab", mode === "learn");
+      document.getElementById("btn-mode-dojo").classList.toggle("active-tab", mode === "dojo");
+
+      document.getElementById("learn-section").classList.toggle("hidden", mode !== "learn");
+      document.getElementById("dojo-section").classList.toggle("hidden", mode !== "dojo");
+
+      if (mode === "learn") {
+        document.getElementById("selector-viz-pane").classList.remove("hidden");
+        document.getElementById("property-viz-pane").classList.add("hidden");
+        document.getElementById("viz-panel-title").textContent = "🌳 CÂY DOM TRỰC QUAN & SCOUTER";
+        document.getElementById("viz-context-badge").textContent = "TÀNG KINH CÁC";
+        document.getElementById("quick-guide-pill").innerHTML = '💡 Mẹo: Bấm <strong>"▶ Bắn thử"</strong> ở bất kỳ chiêu nào để thấy cây DOM bên phải phát sáng ngay lập tức!';
+        selectLesson(activeLessonIdx);
+      } else {
+        switchDojoArena(dojoArena);
+      }
+    }
+
+    document.getElementById("btn-mode-learn").onclick = () => switchMode("learn");
+    document.getElementById("btn-mode-dojo").onclick = () => switchMode("dojo");
+    document.getElementById("btn-arena-selector").onclick = () => switchDojoArena("selector");
+    document.getElementById("btn-arena-props").onclick = () => switchDojoArena("props");
+    document.getElementById("btn-toggle-ghost").onclick = () => {
+      showGhostOutline = !showGhostOutline;
+      document.getElementById("btn-toggle-ghost").textContent = showGhostOutline
+        ? "👁️ Khung mục tiêu mẫu: BẬT"
+        : "👁️ Khung mục tiêu mẫu: TẮT";
+      evaluateProperties();
+    };
+
+    liveInput.addEventListener("input", evaluate);
+    propCssInput.addEventListener("input", evaluateProperties);
+
+    // Boot
+    renderArcs();
+    switchMode(mode);
+  </script>
+</body>
+</html>
